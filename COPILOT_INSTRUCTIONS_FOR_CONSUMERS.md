@@ -127,6 +127,9 @@ Text input field with label, validation, and v-model support.
 | `input_class` | String | `""` | Additional CSS classes for input |
 | `inputGroupType` | String | `""` | Input group type: `"prepend"` or `"append"` |
 | `inputGroupText` | String | `""` | Text/HTML for input group addon |
+| `password_toggle` | Boolean | `false` | With `type="password"` (and no `inputGroupType`): an eye button that shows / hides the password |
+| `show_password_label` | String | `"Show password"` | Eye button label while hidden (pass it translated) |
+| `hide_password_label` | String | `"Hide password"` | Eye button label while shown (pass it translated) |
 
 **Events:**
 - `update:modelValue` - Emitted on input change
@@ -954,6 +957,8 @@ const language = {
   search: 'Search',
   print: 'Print',
   excel: 'Excel',
+  excel_sheet_name: 'Sheet1',       // sheet name in the exported .xlsx
+  excel_file_name: 'exported-file', // exported file name, without .xlsx
   select_all: 'Select all',
   deselect_all: 'Deselect all',
   delete_selected: 'Delete selected',

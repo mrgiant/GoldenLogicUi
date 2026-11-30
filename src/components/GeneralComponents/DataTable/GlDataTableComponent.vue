@@ -468,10 +468,15 @@ export default {
 
       // Create a new workbook and append the worksheet
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+      XLSX.utils.book_append_sheet(wb, ws, this.language?.excel_sheet_name ?? 'Sheet1');
+
+      // A right-to-left page exports a right-to-left sheet.
+      if (document.documentElement.dir === 'rtl') {
+        wb.Workbook = { Views: [{ RTL: true }] };
+      }
 
       // Set the file name for the export
-      const fileName = 'exported-file.xlsx';
+      const fileName = (this.language?.excel_file_name ?? 'exported-file') + '.xlsx';
 
       // Trigger the download of the Excel file
       XLSX.writeFile(wb, fileName);
