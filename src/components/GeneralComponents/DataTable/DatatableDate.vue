@@ -25,7 +25,8 @@
       
       // Get date components
       const year = date.getFullYear();
-      const month = date.toLocaleString('default', { month: 'long' });
+      // The month name follows the page's language (<html lang>), not the browser's.
+      const month = date.toLocaleString(document.documentElement.lang || 'default', { month: 'long' });
       const day = date.getDate();
       
      

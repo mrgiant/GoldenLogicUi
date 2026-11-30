@@ -6,10 +6,10 @@
       class="flex flex-col flex-wrap gap-4 pb-4 xl:flex-row xl:items-center xl:justify-between"
     >
       <div class="flex items-center gap-2">
-        <span class="font-medium"> Show </span>
+        <span class="font-medium"> {{ language?.show ?? "Show" }} </span>
 
         <div class="mt-[9px]">
-          <dropdown
+          <dropdown :language="language"
             :has_cancel="false"
             :options="showNoOfEntries"
             v-model="itemsPerPage"
@@ -18,12 +18,12 @@
             label_name=""
             :default_value="10"
             :show="false"
-            placeholder="Please select an option"
+            :placeholder="language?.please_select_an_option ?? 'Please select an option'"
           >
           </dropdown>
         </div>
 
-        <span class="font-medium"> Entries </span>
+        <span class="font-medium"> {{ language?.entries ?? "Entries" }} </span>
       </div>
 
       <label for="table-search" class="sr-only">Search</label>
@@ -37,7 +37,7 @@
           type="text"
           v-model="search"
           class="gl-input-form"
-          placeholder="Search ..."
+          :placeholder="language?.search ? language?.search + ' ...' : 'Search ...'"
         />
       </div>
     </div>
@@ -56,7 +56,7 @@
                  <path stroke="currentColor" stroke-linejoin="round" stroke-width="2" d="M16.444 18H19a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2.556M17 11V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v6h10ZM7 15h10v4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-4Z"/>
                  </svg>'
                 >
-                    Print
+                    {{ language?.print ?? "Print" }}
                 </gl-button>
                 <gl-button
                     @click="exportToExcel"
@@ -70,7 +70,7 @@
                   '
                 >
                    
-                    Excel
+                    {{ language?.excel ?? "Excel" }}
                 </gl-button>
             </div>
 
@@ -136,13 +136,13 @@
 
                 <div class="flex flex-col items-center w-full gap-2">
                     <p class="text-sm text-gray-700 dark:text-gray-400">
-                        Showing
+                        {{ language?.showing ?? "Showing" }}
                         <span class="font-semibold text-gray-900 dark:text-white">{{ firstItemIndex }}</span>
-                        to
+                        {{ language?.to ?? "to" }}
                         <span class="font-semibold text-gray-900 dark:text-white">{{ lastItemIndex }}</span>
-                        of
+                        {{ language?.of ?? "of" }}
                         <span class="font-semibold text-gray-900 dark:text-white">{{ filteredData.length }}</span>
-                        entries
+                        {{ language?.entries ?? "entries" }}
                     </p>
                     <nav aria-label="Page navigation">
                         <ul class="flex items-center h-8 -space-x-px text-sm">

@@ -1,5 +1,6 @@
 <template>
   <DeleteConfirmationModal
+    :language="language"
     :isOpen="open_delete_modal"
     @confirm-delete="deleteAction"
     @cancel-delete="closeDeleteModal"
@@ -66,12 +67,12 @@
           </svg>
 
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            Drag & drop files or browse
+            {{ language?.drag_drop_files_or_browse ?? "Drag & drop files or browse" }}
           </p>
         </div>
         <div v-else>
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            Drop files here
+            {{ language?.drop_files_here ?? "Drop files here" }}
           </p>
         </div>
       </div>
@@ -217,6 +218,11 @@ export default {
       default: 0,
     },
 
+    language: {
+      type: Object,
+      default: () => ({}),
+    },
+
 
 
 
@@ -286,7 +292,7 @@ export default {
           this.closeDeleteModal();
 
           GlToast.methods.add({
-            message: "Item deleted successfully.",
+            message: this.language?.item_deleted_successfully ?? "Item deleted successfully.",
             type: "success",
             duration: 5000,
           });

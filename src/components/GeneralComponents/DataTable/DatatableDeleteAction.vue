@@ -1,5 +1,6 @@
 <template>
     <DeleteConfirmationModal
+        :language="language"
         :isOpen="open_delete_modal"
         @confirm-delete="deleteAction"
         @cancel-delete="closeDeleteModal"
@@ -50,7 +51,7 @@
                         class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
                     >
                         <i class="mr-2 fa-solid fa-trash-can opacity-80"></i>
-                        Remove</a
+                        {{ language?.remove ?? 'Remove' }}</a
                     >
                 </li>
             </ul>
@@ -92,6 +93,11 @@ const props = defineProps({
         type: Object,
         default: {},
     },
+
+    language: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
 const { open, menu, style, toggle, close: closeDropdown } = useGlFloatingMenu();
@@ -116,7 +122,7 @@ const deleteAction = () => {
             emit("deleteAction");
             // handle successful delete
             GlToast.methods.add({
-                message: "Item deleted successfully.",
+                message: props.language?.item_deleted_successfully ?? "Item deleted successfully.",
                 type: "success",
                 duration: 5000,
             });

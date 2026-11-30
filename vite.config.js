@@ -30,7 +30,9 @@ export default defineConfig({
       // nothing registers and TinyMCE falls back to 404-ing on theme.js /
       // model.js / plugin.js at runtime. Externalizing lets the consuming
       // app bundle TinyMCE normally, where the self-host imports work.
-      external: ['vue', 'xlsx', /^tinymce(\/|$)/],
+      // tinymce-i18n's language packs register on the global TinyMCE, so they
+      // are external too and load from the same copy the app bundles.
+      external: ['vue', 'xlsx', /^tinymce(\/|$)/, /^tinymce-i18n(\/|$)/],
       output: {
         // One chunk per source file (mirrors src/ layout under dist/),
         // so deep imports like `golden-logic-ui/components/.../GlButton.vue`

@@ -6,9 +6,9 @@
         <span class="font-medium"> {{ language?.show ?? "Show" }} </span>
 
         <div class="mt-[3px]">
-          <dropdown :options_top_size="0" :has_cancel="false" :options="pageOptions" v-model="perPage"
+          <dropdown :language="language" :options_top_size="0" :has_cancel="false" :options="pageOptions" v-model="perPage"
             :is_required="false" field_name="perPage" label_name="" :default_value="5" :show="false"
-            placeholder="Please select an option">
+            :placeholder="language?.please_select_an_option ?? 'Please select an option'">
           </dropdown>
         </div>
 
@@ -28,7 +28,7 @@
 
     <div class="grid gap-4 mb-3 xs:grid-cols-1 xl:grid-cols-2" :class="xprops?.customFiltersMainClass">
       <template v-for="(column, index) in customFilters" :key="index">
-        <GlDropdown v-if="column.type == 'dropdown'" :has_cancel="true" :options="column.options"
+        <GlDropdown :language="language" v-if="column.type == 'dropdown'" :has_cancel="true" :options="column.options"
           v-model="dynamicFilters[column.field_name]" :is_required="false" :field_name="column.field_name"
           :label_name="column.field_label" :show="false" :placeholder="language?.please_select_an_option ?? 'Please select an option'
             ">
@@ -55,7 +55,7 @@
         <template v-if="
           column.hasOwnFilter && Object.keys(column.hasOwnFilter).length > 0
         ">
-          <GlDropdown v-if="column.hasOwnFilter.type == 'dropdown'" :has_cancel="true"
+          <GlDropdown :language="language" v-if="column.hasOwnFilter.type == 'dropdown'" :has_cancel="true"
             :options="column.hasOwnFilter.options" v-model="dynamicFilters[column.field_name]" :is_required="false"
             :field_name="column.field_name" :label_name="column.field_label" :show="false" :placeholder="language?.please_select_an_option ?? 'Please select an option'
               ">
@@ -285,7 +285,7 @@
 
     <div class="flex items-center justify-between bg-white border-gray-200 dark:text-gray-400 dark:bg-gray-800">
       <TailwindPagination class="mt-3 mb-0" classes="px-4 py-3 sm:px-6" :data="itemLists" :limit="limit" :size="size"
-        :align="align" @pagination-change-page="GetItemLists" />
+        :align="align" :translation="paginationTranslation" @pagination-change-page="GetItemLists" />
     </div>
   </div>
 </template>
@@ -422,6 +422,16 @@ export default {
   computed: {
     columns1() {
       return this.columns;
+    },
+
+    // "Showing 1 to 10 of 50 Entries" in the table's language.
+    paginationTranslation() {
+      return {
+        showing: this.language?.showing ?? "Showing",
+        to: this.language?.to ?? "to",
+        of: this.language?.of ?? "of",
+        entries: this.language?.entries ?? "Entries",
+      };
     },
 
     filteredData() {

@@ -25,6 +25,7 @@ import 'tinymce/plugins/charmap/plugin';
 import 'tinymce/plugins/insertdatetime/plugin';
 import 'tinymce/plugins/visualblocks/plugin';
 import 'tinymce/plugins/help/plugin';
+import 'tinymce-i18n/langs7/ar';
 
 /**
  * A translatable rich-text field.
@@ -172,6 +173,11 @@ const initTinyMCE = async () => {
   'removeformat | help',
     skin: false, // disable import of skins
     content_css: false, // disable import of css
+    // Menus, buttons and the status bar follow the page language; the text
+    // typed in the editor keeps its usual left-to-right direction.
+    language: document.documentElement.lang === 'ar' ? 'ar' : 'en',
+    directionality: 'ltr',
+    promotion: false, // hides the English "Get all features" upgrade button
 
     images_upload_url: '/uploadImages',
     // Keep uploaded/inserted URLs root-relative. TinyMCE otherwise rewrites

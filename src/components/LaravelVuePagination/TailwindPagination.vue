@@ -38,13 +38,46 @@
         }"
         v-if="slotProps.computed.total > slotProps.computed.perPage"
       >
+        <!-- On a phone the page numbers are hidden, so 1 is reached from here. -->
         <li
-          class="flex items-center justify-center h-8 px-3 leading-tight text-gray-500 bg-white border border-gray-300 ms-0 border-e-0 rounded-s-lg hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
-          :class="{ disabled: !slotProps.computed.prevPageUrl }"
+          class="flex items-center justify-center h-8 leading-tight text-gray-500 bg-white border border-gray-300 ms-0 border-e-0 rounded-s-lg sm:hidden hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+          v-if="slotProps.computed.prevPageUrl"
+          data-first
+        >
+          <a
+            class="flex items-center justify-center h-full px-3"
+            href="#"
+            aria-label="First"
+            v-on="slotProps.pageButtonEvents(1)"
+          >
+            <svg
+              class="w-3 h-2.5 rtl:rotate-180"
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 10 10"
+            >
+              <path
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M5 1 1 5l4 4M9 1 5 5l4 4"
+              />
+            </svg>
+          </a>
+        </li>
+
+        <li
+          class="flex items-center justify-center h-8 leading-tight text-gray-500 bg-white border border-gray-300 ms-0 border-e-0 rounded-s-lg hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+          :class="{
+            disabled: !slotProps.computed.prevPageUrl,
+            'max-sm:rounded-s-none': slotProps.computed.prevPageUrl,
+          }"
           v-if="slotProps.computed.prevPageUrl || showDisabled"
         >
           <a
-            class="page-link"
+            class="flex items-center justify-center h-full px-3 page-link"
             href="#"
             aria-label="Previous"
             :tabindex="!slotProps.computed.prevPageUrl && -1"
@@ -71,8 +104,22 @@
           </a>
         </li>
 
+        <!-- On a phone the page numbers do not fit on one line: only where we are, between Previous and Next. -->
+        <li class="sm:hidden" data-page-of>
+          <span
+            class="flex items-center justify-center h-8 px-3 leading-tight text-gray-700 bg-white border border-gray-300 tabular-nums dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300"
+            :class="{
+              'rounded-s-lg': !(slotProps.computed.prevPageUrl || showDisabled),
+              'rounded-e-lg': !(slotProps.computed.nextPageUrl || showDisabled),
+            }"
+            aria-current="page"
+          >
+            {{ slotProps.computed.currentPage }} / {{ slotProps.computed.lastPage }}
+          </span>
+        </li>
+
         <li
-          class=""
+          class="hidden sm:block"
           v-for="(page, key) in slotProps.computed.pageRange"
           :key="key"
           :class="{ active: page == slotProps.computed.currentPage }"
@@ -95,12 +142,15 @@
         </li>
 
         <li
-          class="flex items-center justify-center h-8 px-3 leading-tight text-gray-500 bg-white border border-gray-300 rounded-e-lg hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
-          :class="{ disabled: !slotProps.computed.nextPageUrl }"
+          class="flex items-center justify-center h-8 leading-tight text-gray-500 bg-white border border-gray-300 rounded-e-lg hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+          :class="{
+            disabled: !slotProps.computed.nextPageUrl,
+            'max-sm:rounded-e-none': slotProps.computed.nextPageUrl,
+          }"
           v-if="slotProps.computed.nextPageUrl || showDisabled"
         >
           <a
-            class=""
+            class="flex items-center justify-center h-full px-3"
             href="#"
             aria-label="Next"
             :tabindex="!slotProps.computed.nextPageUrl && -1"
@@ -124,6 +174,36 @@
                 />
               </svg>
             </slot>
+          </a>
+        </li>
+
+        <!-- On a phone the page numbers are hidden, so the last page is reached from here. -->
+        <li
+          class="flex items-center justify-center h-8 leading-tight text-gray-500 bg-white border border-gray-300 rounded-e-lg sm:hidden hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+          v-if="slotProps.computed.nextPageUrl"
+          data-last
+        >
+          <a
+            class="flex items-center justify-center h-full px-3"
+            href="#"
+            aria-label="Last"
+            v-on="slotProps.pageButtonEvents(slotProps.computed.lastPage)"
+          >
+            <svg
+              class="w-3 h-2.5 rtl:rotate-180"
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 10 10"
+            >
+              <path
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M1 1l4 4-4 4M5 1l4 4-4 4"
+              />
+            </svg>
           </a>
         </li>
       </ul>

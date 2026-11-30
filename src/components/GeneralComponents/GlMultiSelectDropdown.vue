@@ -139,7 +139,7 @@
                   @blur="exit()"
                   autocomplete="off"
                   class="block w-full p-2 text-sm text-gray-900   outline-hidden     dark:bg-gray-800   dark:text-white"
-                  :placeholder="search_input_placeholder"
+                  :placeholder="search_input_placeholder ?? language?.search ?? 'Search'"
                 />
               </div>
             </div>
@@ -264,7 +264,8 @@ const props = defineProps({
   search_input_placeholder: {
     type: String,
     required: false,
-    default: "Search",
+    // null: falls back to language.search, then "Search".
+    default: null,
     note: "Placeholder of search input",
   },
 

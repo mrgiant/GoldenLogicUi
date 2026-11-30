@@ -49,7 +49,7 @@
             }"
             class="truncate showOptions1"
             :value="selected?.name"
-            :placeholder="placeholder"
+            :placeholder="placeholder ?? language?.please_select_an_option ?? 'Please select an option'"
             :disabled="disabled"
             autocomplete="off"
             readonly
@@ -127,7 +127,7 @@
                   @blur="exit()"
                   autocomplete="off"
                   class="block w-full p-2 text-sm text-gray-900   outline-hidden     dark:bg-gray-800   dark:text-white "
-                  :placeholder="search_input_placeholder"
+                  :placeholder="search_input_placeholder ?? (language?.search ? language.search + ' ...' : 'Search ...')"
                 />
               </div>
             </div>
@@ -189,7 +189,7 @@
               </div>
 
               <div v-if="isLoading" class="p-2 text-center text-gray-500">
-                Loading...
+                {{ language?.loading ?? "Loading..." }}
               </div>
 
               <div
@@ -197,7 +197,7 @@
                 class="p-2 text-gray-500"
               >
                 {{
-                  no_results_found_placeholder
+                  no_results_found_placeholder ?? language?.no_results_found ?? "No results found"
                 }}
               </div>
             </div>
@@ -263,21 +263,24 @@ const props = defineProps({
   placeholder: {
     type: String,
     required: false,
-    default: "Please select an option",
+    // null: falls back to language.please_select_an_option, then "Please select an option".
+    default: null,
     note: "Placeholder of dropdown",
   },
 
   search_input_placeholder: {
     type: String,
     required: false,
-    default: "Search ...",
+    // null: falls back to language.search, then "Search ...".
+    default: null,
     note: "Placeholder of search input",
   },
 
   no_results_found_placeholder: {
     type: String,
     required: false,
-    default: "No results found",
+    // null: falls back to language.no_results_found, then "No results found".
+    default: null,
     note: "Placeholder of no results found",
   },
 
@@ -319,6 +322,12 @@ const props = defineProps({
   custom_option_label: {
     type: String,
     default: "Use:",
+  },
+
+  /** UI texts in the page's language; any key left out stays in English. */
+  language: {
+    type: Object,
+    default: () => ({}),
   },
 
   /** Extra classes on the field itself, e.g. to square a corner when it sits against another field. */

@@ -11,7 +11,13 @@
 
 
   export default {
-    props: ['field', 'row','tdProps'],
+    props: {
+      field: null,
+      row: null,
+      tdProps: null,
+      // Texts in the table's language; without it the time reads AM / PM.
+      language: { type: Object, default: () => ({}) },
+    },
     computed: {
 
 
@@ -32,7 +38,7 @@
       let hours = date.getHours();
       const minutes = String(date.getMinutes()).padStart(2, '0');
       const seconds = String(date.getSeconds()).padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const ampm = hours >= 12 ? (this.language?.pm ?? 'PM') : (this.language?.am ?? 'AM');
       hours = hours % 12;
       hours = hours ? hours : 12; // Handle midnight
       const formattedHours = String(hours).padStart(2, '0');

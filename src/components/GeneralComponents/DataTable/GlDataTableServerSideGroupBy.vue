@@ -5,9 +5,9 @@
         <span class="font-medium"> {{ language?.show ?? "Show" }} </span>
 
         <div class="mt-[3px]">
-          <dropdown :options_top_size="0" :has_cancel="false" :options="pageOptions" v-model="perPage"
+          <dropdown :language="language" :options_top_size="0" :has_cancel="false" :options="pageOptions" v-model="perPage"
             :is_required="false" field_name="perPage" label_name="" :default_value="5" :show="false"
-            placeholder="Please select an option">
+            :placeholder="language?.please_select_an_option ?? 'Please select an option'">
           </dropdown>
         </div>
 
@@ -189,6 +189,7 @@
         :limit="limit"
         :size="size"
         :align="align"
+        :translation="paginationTranslation"
         @pagination-change-page="GetItemLists"
       />
     </div>
@@ -231,6 +232,16 @@ export default {
   },
   emits: ['editAction'],
   computed: {
+    // "Showing 1 to 10 of 50 Entries" in the table's language.
+    paginationTranslation() {
+      return {
+        showing: this.language?.showing ?? "Showing",
+        to: this.language?.to ?? "to",
+        of: this.language?.of ?? "of",
+        entries: this.language?.entries ?? "Entries",
+      };
+    },
+
     filteredData() {
       const searchTerm = this.search.toLowerCase();
       const sortedData = this.sortData(this.data);

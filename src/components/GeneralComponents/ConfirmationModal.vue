@@ -54,7 +54,7 @@
              tag="button"
              button_type="light"
              
-              > Cancel
+              > {{ language?.cancel ?? "Cancel" }}
             </gl-button>
 
          
