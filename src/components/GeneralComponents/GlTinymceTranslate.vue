@@ -111,10 +111,18 @@ let editorInstance = null;
  * resulting change events are not read back as the user typing. */
 let settingContent = false;
 
+/** Arabic (and other right-to-left languages) are written from the right. */
+const RTL_LANGUAGES = ['ar', 'fa', 'he', 'ur'];
+const textDirection = () =>
+  RTL_LANGUAGES.includes(String(glLocale.current || '').split('-')[0]) ? 'rtl' : 'ltr';
+
 const showEditorCurrentLocale = () => {
   if (!editorInstance || !editorInstance.initialized) {
     return;
   }
+
+  // The text runs in the direction of the language being edited.
+  editorInstance.getBody().dir = textDirection();
 
   if (editorInstance.getContent() === currentText.value) {
     return;
@@ -174,9 +182,9 @@ const initTinyMCE = async () => {
     skin: false, // disable import of skins
     content_css: false, // disable import of css
     // Menus, buttons and the status bar follow the page language; the text
-    // typed in the editor keeps its usual left-to-right direction.
+    // typed in the editor runs in the direction of the language being edited.
     language: document.documentElement.lang === 'ar' ? 'ar' : 'en',
-    directionality: 'ltr',
+    directionality: textDirection(),
     promotion: false, // hides the English "Get all features" upgrade button
 
     images_upload_url: '/uploadImages',
