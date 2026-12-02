@@ -12,7 +12,11 @@
 
 
 
-      <div v-if="$slots.body" class="p-6" :class="bodyClass">
+      <!--
+        12px below 640px instead of 24px: a card often sits inside a tab panel and holds cards of its own.
+        Written as max-sm so that from 640px up body_class overrides the padding exactly as before.
+      -->
+      <div v-if="$slots.body" class="p-6 max-sm:p-3" :class="bodyClass">
         <slot name="body"></slot>
       </div>
     </div>

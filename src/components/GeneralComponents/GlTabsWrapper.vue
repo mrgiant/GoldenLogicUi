@@ -48,7 +48,8 @@
       v-show="selectedTitle"
       class="relative flex flex-col w-full min-w-0 mb-6 wrap-break-word  rounded-[20px]  border border-gray-200 dark:border-gray-700 "
     >
-      <div class="flex-auto px-4 py-5">
+      <!-- Below 640px 8px at the sides instead of 16px: what a tab holds brings padding of its own. -->
+      <div class="flex-auto px-4 py-5 max-sm:px-2 max-sm:py-3">
         <div
           :id="panelId"
           role="tabpanel"
