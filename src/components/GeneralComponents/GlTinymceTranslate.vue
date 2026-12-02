@@ -175,9 +175,12 @@ const initTinyMCE = async () => {
     'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
     'insertdatetime', 'media', 'table', 'wordcount'
   ],
+  // In an Arabic panel the toolbar runs right to left, so the alignment
+  // buttons are listed right first: each then sits on its own side.
   toolbar: 'undo redo | blocks | ' +
-  'bold italic backcolor | alignleft aligncenter ' +
-  'alignright alignjustify | bullist numlist outdent indent | ' +
+  'bold italic backcolor | ' +
+  (document.documentElement.lang === 'ar' ? 'alignright aligncenter alignleft' : 'alignleft aligncenter alignright') +
+  ' alignjustify | bullist numlist outdent indent | ' +
   'removeformat | help',
     skin: false, // disable import of skins
     content_css: false, // disable import of css
