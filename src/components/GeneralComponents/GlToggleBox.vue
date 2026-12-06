@@ -49,8 +49,9 @@ const props = defineProps({
     default: "",
   },
 
-  // "md" is the form row; "sm" matches a small button (text-sm, py-2) so
-  // the toggle can sit in a toolbar beside one.
+  // "md" is the form row, which grows when its label needs a second line;
+  // "sm" matches a small button (text-sm, py-2) so the toggle can sit in a
+  // toolbar beside one.
   size: {
     type: String,
     default: "md",
@@ -65,7 +66,7 @@ const emit = defineEmits(["update:modelValue"]);
 const input = ref(null);
 
 const sizeClasses = computed(() =>
-  props.size === "sm" ? "items-center px-3 py-1.5 text-sm" : "p-2 h-10"
+  props.size === "sm" ? "items-center px-3 py-1.5 text-sm" : "p-2 min-h-10 gap-3"
 );
 
 
