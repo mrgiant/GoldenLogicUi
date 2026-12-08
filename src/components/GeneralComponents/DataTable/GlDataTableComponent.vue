@@ -85,7 +85,8 @@
               v-for="(column, index) in columns"
               :key="index"
               @click="sort(column.field_name, column.sortable)"
-              class="w-full px-4 py-2 lg:w-2/12 print:w-2/12! print:border!"
+              class="w-full px-4 py-2 print:w-2/12! print:border!"
+              :class="manyColumns ? 'lg:w-auto lg:px-2' : 'lg:w-2/12'"
             >
 
 
@@ -191,14 +192,14 @@
               v-for="(column, colIndex) in columns"
               :key="colIndex"
               :data-label="column.field_label"
-              class="text-pretty  before:content-[attr(data-label)] before:font-bold dark:before:text-gray-400 lg:before:content-[''] print:before:content-['']! flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere lg:wrap-normal lg:table-cell print:table-cell! py-2.5 px-4 lg:py-3 lg:px-4 print:py-3! print:px-4! border-[1px]! dark:border-gray-700"
+              class="text-pretty  before:content-[attr(data-label)] before:font-bold dark:before:text-gray-400 lg:before:content-[''] print:before:content-['']! flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere lg:wrap-normal lg:table-cell print:table-cell! py-2.5 px-4 lg:py-3 print:py-3! print:px-4! border-[1px]! dark:border-gray-700"
 
-              :class="{
+              :class="[{
                  'rounded-t-lg lg:rounded-t-none!': colIndex === 0,
                 'rounded-b-lg lg:rounded-b-none!':
                   colIndex === columns.length - 1,
 
-              }"
+              }, manyColumns ? 'lg:px-2' : 'lg:px-4']"
             >
              <div :class="column.field_name === 'action'
                 ? ''
@@ -360,6 +361,11 @@ export default {
 
   computed: {
 
+    // With more than six columns a twelfth each asks for more than the table
+    // has: the columns then take the width their content needs and pad less.
+    manyColumns() {
+      return (this.columns?.length ?? 0) > 6;
+    },
 
      itemLists() {
       return this.data;

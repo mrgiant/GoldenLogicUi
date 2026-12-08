@@ -167,7 +167,8 @@
 
             <th v-for="(column, index) in visibleColumns" :key="index"
               @click="updateSortColumn(column.field_name, column.sortable)"
-              class="w-full px-4 py-2 lg:w-2/12 print:w-2/12! print:border!">
+              class="w-full px-4 py-2 print:w-2/12! print:border!"
+              :class="manyColumns ? 'lg:w-auto lg:px-2' : 'lg:w-2/12'">
               <div class="inline-flex items-center justify-center gap-1">
               <span>{{ column.field_label }}</span>
               <span v-if="sortField === column.field_name" class="print:hidden!">
@@ -253,13 +254,13 @@
 
             <td v-for="(column, colIndex) in visibleColumns" :style="column?.style" :key="colIndex"
               :data-label="column.field_label"
-              class="text-pretty before:content-[attr(data-label)] before:font-bold lg:before:content-none print:before:content-none! flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere lg:wrap-normal lg:table-cell print:table-cell! py-2.5 px-4 lg:py-3 lg:px-4 print:py-3! print:px-4! border! dark:border-gray-700"
-              :class="{
+              class="text-pretty before:content-[attr(data-label)] before:font-bold lg:before:content-none print:before:content-none! flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere lg:wrap-normal lg:table-cell print:table-cell! py-2.5 px-4 lg:py-3 print:py-3! print:px-4! border! dark:border-gray-700"
+              :class="[{
                 /* 'rounded-t-lg lg:rounded-t-none': colIndex === 0,*/
                 'rounded-b-lg lg:rounded-b-none!':
                   colIndex === columns.length - 1,
 
-              }">
+              }, manyColumns ? 'lg:px-2' : 'lg:px-4']">
               <div :class="column.field_name === 'action'
                 ? ''
                 : 'overflow-auto'" class=" td_overflow_auto max-h-40 max-w-100">
@@ -338,7 +339,16 @@ export default {
       default: true,
     },
 
-    
+    // The sizes offered under "Show ... Entries". Left out, the table uses the
+    // list the application provided for all its tables
+    // (app.provide('glDataTablePageOptions', [5, 10, 20, 50])), and without
+    // either the list below in pageOptions. The table starts at 5 rows, so
+    // keep 5 in the list.
+    page_options: {
+      type: Array,
+      required: false,
+      default: null,
+    },
 
 
     data: Array,
@@ -346,6 +356,9 @@ export default {
     get_item_url: String,
     xprops: Object,
     refreshData: Boolean,
+  },
+  inject: {
+    glDataTablePageOptions: { default: null },
   },
   data() {
 
@@ -406,7 +419,6 @@ export default {
 
       sortOrder: "desc",
 
-      pageOptions: [5, 10, 20, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
       perPage: 5,
       page: 1,
 
@@ -422,6 +434,24 @@ export default {
   computed: {
     columns1() {
       return this.columns;
+    },
+
+    // The list given to this table, else the one the application provided,
+    // else none (the built-in list is used).
+    configuredPageOptions() {
+      return [this.page_options, this.glDataTablePageOptions].find(
+        (options) => Array.isArray(options) && options.length > 0
+      ) ?? null;
+    },
+
+    pageOptions() {
+      return this.configuredPageOptions ?? [5, 10, 20, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
+    },
+
+    // With more than six columns a twelfth each asks for more than the table
+    // has: the columns then take the width their content needs and pad less.
+    manyColumns() {
+      return this.visibleColumns.length > 6;
     },
 
     // "Showing 1 to 10 of 50 Entries" in the table's language.
@@ -733,7 +763,7 @@ export default {
         this.sortOrder = state.direction;
       }
       if (state.perPage) {
-        this.perPage = Number(state.perPage) || this.perPage;
+        this.perPage = this.allowedPerPage(Number(state.perPage) || this.perPage);
       }
       if (Array.isArray(state.hiddenColumns)) {
         this.columns.forEach((col) => {
@@ -747,6 +777,16 @@ export default {
         this.applyingState = false;
         this.GetItemLists(page);
       });
+    },
+
+    // A size above the largest one of a configured list (a view saved
+    // before the list was shortened) becomes that largest one.
+    allowedPerPage(value) {
+      if (!this.configuredPageOptions) {
+        return value;
+      }
+      const largest = Math.max(...this.configuredPageOptions.map(Number));
+      return Number(value) > largest ? largest : value;
     },
 
     emitStateChange() {
@@ -875,6 +915,12 @@ export default {
     },
 
     perPage(value) {
+      const allowed = this.allowedPerPage(value);
+      if (allowed !== value) {
+        // Runs this watcher again with the allowed size.
+        this.perPage = allowed;
+        return;
+      }
       if (this.applyingState) {
         return;
       }

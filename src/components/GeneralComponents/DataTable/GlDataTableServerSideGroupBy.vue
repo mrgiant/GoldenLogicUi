@@ -37,7 +37,8 @@
               v-for="(column, index) in columns"
               :key="index"
               @click="updateSortColumn(column.field_name, column.sortable)"
-              class="w-full px-4 py-2 lg:w-2/12"
+              class="w-full px-4 py-2"
+              :class="manyColumns ? 'lg:w-auto lg:px-2' : 'lg:w-2/12'"
             >
 
              <div class="inline-flex items-center justify-center gap-1">
@@ -150,7 +151,8 @@
               v-for="(column, colIndex) in columns"
               :key="colIndex"
               :data-label="column.field_label"
-              class="text-pretty before:content-[attr(data-label)] before:font-bold lg:before:content-none flex md:flex-row flex-col justify-between gap-2 lg:table-cell py-4 px-5 lg:py-3 lg:px-4 border-[1px]! dark:border-gray-700"
+              class="text-pretty before:content-[attr(data-label)] before:font-bold lg:before:content-none flex md:flex-row flex-col justify-between gap-2 lg:table-cell py-4 px-5 lg:py-3 border-[1px]! dark:border-gray-700"
+              :class="manyColumns ? 'lg:px-2' : 'lg:px-4'"
             >
               <div :class="column.field_name === 'action'
                 ? ''
@@ -208,6 +210,19 @@ export default {
     xprops: Object,
     refreshData: Boolean,
     groupField: String,
+    // The sizes offered under "Show ... Entries". Left out, the table uses the
+    // list the application provided for all its tables
+    // (app.provide('glDataTablePageOptions', [5, 10, 20, 50])), and without
+    // either the list below in pageOptions. The table starts at 5 rows, so
+    // keep 5 in the list.
+    page_options: {
+      type: Array,
+      required: false,
+      default: null,
+    },
+  },
+  inject: {
+    glDataTablePageOptions: { default: null },
   },
   data() {
     return {
@@ -225,13 +240,30 @@ export default {
       sortField: this.columns[0].field_name,
       sortOrder: "desc",
 
-      pageOptions: [5, 10, 20, 50],
       perPage: 5,
       page: 1,
     };
   },
   emits: ['editAction'],
   computed: {
+    // The list given to this table, else the one the application provided,
+    // else none (the built-in list is used).
+    configuredPageOptions() {
+      return [this.page_options, this.glDataTablePageOptions].find(
+        (options) => Array.isArray(options) && options.length > 0
+      ) ?? null;
+    },
+
+    pageOptions() {
+      return this.configuredPageOptions ?? [5, 10, 20, 50];
+    },
+
+    // With more than six columns a twelfth each asks for more than the table
+    // has: the columns then take the width their content needs and pad less.
+    manyColumns() {
+      return this.columns.length > 6;
+    },
+
     // "Showing 1 to 10 of 50 Entries" in the table's language.
     paginationTranslation() {
       return {
@@ -349,6 +381,13 @@ export default {
     },
 
     perPage(value) {
+      // A size above the largest one of a configured list becomes that largest one.
+      const largest = this.configuredPageOptions ? Math.max(...this.configuredPageOptions.map(Number)) : null;
+      if (largest !== null && Number(value) > largest) {
+        // Runs this watcher again with the allowed size.
+        this.perPage = largest;
+        return;
+      }
       this.page = 1;
 
       this.perPage = value;
