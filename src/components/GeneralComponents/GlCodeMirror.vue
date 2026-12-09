@@ -28,6 +28,7 @@
       :class="{
         'gl-input-form': error_message == '',
         'gl-input-form-invalid': error_message !== '',
+        'gl-code-nowrap-phone': !wrapOnPhone,
       }"
     ></div>
 
@@ -113,6 +114,12 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  // false: below 640px long lines scroll sideways instead of wrapping, in a
+  // 12px font, so each line of a script stays one line on a phone.
+  wrapOnPhone: {
+    type: Boolean,
+    default: true,
+  },
 
 });
 
@@ -124,6 +131,13 @@ const editor = ref(null);
 
 // Reference to the EditorView instance
 let editorView = null;
+
+// Phone width, the same breakpoint as Tailwind's sm.
+const phoneQuery = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(max-width: 639px)") : null;
+const isPhone = ref(phoneQuery?.matches ?? false);
+const onPhoneChange = (event) => {
+  isPhone.value = event.matches;
+};
 
 const sqlDialect = (dialect) => {
   switch ((dialect || "").toLowerCase()) {
@@ -229,12 +243,14 @@ const buildExtensions = () => [
       emit("change", newValue);
     }
   }),
-  EditorView.lineWrapping,
+  ...(props.wrapOnPhone || !isPhone.value ? [EditorView.lineWrapping] : []),
 ];
 
 
 
 onMounted(() => {
+  phoneQuery?.addEventListener?.("change", onPhoneChange);
+
   if (editor.value) {
     // Initialize EditorState
     const state = EditorState.create({
@@ -271,7 +287,7 @@ watch(
 
 // Rebuild the extensions when any option changes.
 watch(
-  () => [props.language, props.dialect, props.sqlSchema, props.theme, props.showLineNumbers, props.highlightActiveLine, props.height, props.placeholder],
+  () => [props.language, props.dialect, props.sqlSchema, props.theme, props.showLineNumbers, props.highlightActiveLine, props.height, props.placeholder, props.wrapOnPhone, isPhone.value],
   () => {
     if (editorView) {
       editorView.dispatch({
@@ -289,6 +305,8 @@ defineExpose({ focus });
 
 // Cleanup on unmount
 onUnmounted(() => {
+  phoneQuery?.removeEventListener?.("change", onPhoneChange);
+
   if (editorView) {
     editorView.destroy();
   }
@@ -299,5 +317,11 @@ onUnmounted(() => {
 .CodeEditor {
   height: 100%;
   padding: 0px;
+}
+
+@media (max-width: 639px) {
+  .gl-code-nowrap-phone .cm-editor {
+    font-size: 12px;
+  }
 }
 </style>
