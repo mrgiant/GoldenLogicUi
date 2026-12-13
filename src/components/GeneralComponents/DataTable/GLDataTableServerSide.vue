@@ -1,32 +1,49 @@
 <template>
   <DynamicConfirmation ref="ConfirmationDelete"></DynamicConfirmation>
   <div class="p-0">
-    <div class="flex flex-col flex-wrap gap-4 pb-4 xl:flex-row xl:items-center xl:justify-between">
-      <div class="flex items-center gap-2">
-        <span class="font-medium"> {{ language?.show ?? "Show" }} </span>
+    <!-- Below lg: search first, then page size, sort and direction on one line. From lg up: as before. -->
+    <div class="flex flex-col flex-wrap gap-2 pb-2 lg:gap-4 lg:pb-4 xl:flex-row xl:items-center xl:justify-between">
+      <div class="flex items-center gap-2 max-lg:order-2">
+        <span class="font-medium max-lg:hidden print:inline!"> {{ language?.show ?? "Show" }} </span>
 
-        <div class="mt-[3px]">
+        <div class="mt-[3px] max-lg:w-24 max-lg:shrink-0">
           <dropdown :language="language" :options_top_size="0" :has_cancel="false" :options="pageOptions" v-model="perPage"
             :is_required="false" field_name="perPage" label_name="" :default_value="5" :show="false"
             :placeholder="language?.please_select_an_option ?? 'Please select an option'">
           </dropdown>
         </div>
 
-        <span class="font-medium"> {{ language?.entries ?? "Entries" }} </span>
+        <span class="font-medium max-lg:hidden print:inline!"> {{ language?.entries ?? "Entries" }} </span>
+
+        <!-- The header row is hidden below lg, so sorting is offered here. -->
+        <div v-if="sortOptions.length" class="mt-[3px]" :class="recordClasses.sortField" data-gl-sort>
+          <GlDropdown :language="language" :has_cancel="false" :hide_search="true" :options="sortOptions"
+            :modelValue="sortField" @update:modelValue="setSortField" :is_required="false"
+            :field_name="'sort_' + Random_string" label_name="" :show="false"
+            :placeholder="language?.sort_by ?? 'Sort by'">
+          </GlDropdown>
+        </div>
+
+        <gl-button v-if="sortOptions.length" tag="button" button_type="light" :has_border_reduced="false"
+          :classes="recordClasses.sortOrderButton + ' mt-[3px]'" data-gl-sort-order
+          :aria-label="sortOrderLabel(sortOrder === 'asc')"
+          :svg_icon="sortOrder === 'asc' ? sortAscendingIcon : sortDescendingIcon" @click="toggleSortOrder">
+        </gl-button>
       </div>
 
       <label for="table-search" class="sr-only">Search</label>
-      <div class="relative">
+      <div class="relative max-lg:order-1">
         <div class="absolute inset-y-0 left-0 flex items-center pointer-events-none rtl:inset-r-0 rtl:right-0 ps-3">
         </div>
+        <!-- 16px below lg: a smaller field makes iOS zoom the page when it takes focus. -->
         <input type="text" v-model="search" @input="handleSearch()"
-          class="gl-input-form"
+          class="gl-input-form max-lg:text-base"
           :placeholder="language?.search ? language?.search + ' ...' : 'Search ...'
             " />
       </div>
     </div>
 
-    <div class="grid gap-4 mb-3 xs:grid-cols-1 xl:grid-cols-2" :class="xprops?.customFiltersMainClass">
+    <div class="grid gap-4 mb-3 xs:grid-cols-1 xl:grid-cols-2 max-lg:empty:hidden" :class="xprops?.customFiltersMainClass">
       <template v-for="(column, index) in customFilters" :key="index">
         <GlDropdown :language="language" v-if="column.type == 'dropdown'" :has_cancel="true" :options="column.options"
           v-model="dynamicFilters[column.field_name]" :is_required="false" :field_name="column.field_name"
@@ -74,22 +91,23 @@
       </template>
     </div>
 
-    <div class="flex flex-wrap mb-3 gap-1 lg:gap-0!">
+    <!-- A phone lays the buttons out three to a row, each as wide as its column. -->
+    <div class="grid grid-cols-3 gap-2 mb-3 sm:flex sm:flex-wrap lg:gap-0!">
 
 
         <gl-button v-if="enable_select_deselect_delete" @click="toggleSelectAll" tag="button" button_type="light"
-        :has_border_reduced="false" classes="rounded-lg lg:rounded-none lg:rounded-s-lg!">
+        :has_border_reduced="false" :classes="'rounded-lg lg:rounded-none lg:rounded-s-lg! ' + phoneButtonClass">
         {{ language?.select_all ?? "Select all" }}
       </gl-button classes="rounded-lg lg:rounded-none!">
       <gl-button v-if="enable_select_deselect_delete" @click="toggleDeselectAll" tag="button" button_type="light"
-        :has_border_reduced="false" classes="rounded-lg lg:rounded-none!">
+        :has_border_reduced="false" :classes="'rounded-lg lg:rounded-none! ' + phoneButtonClass">
         {{ language?.deselect_all ?? "Deselect all" }}
       </gl-button>
 
 
 
       <gl-button @click="delayedPrint" tag="button" :is_loading="isLoadinPrint" button_type="light"
-        :has_border_reduced="false" classes="rounded-lg lg:rounded-none"
+        :has_border_reduced="false" :classes="'rounded-lg lg:rounded-none ' + phoneButtonClass"
         
         svg_icon='<svg  aria-hidden="true" xmlns="http://www.w3.org/2000/svg"  fill="none" viewBox="0 0 24 24">
                  <path stroke="currentColor" stroke-linejoin="round" stroke-width="2" d="M16.444 18H19a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2.556M17 11V5a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v6h10ZM7 15h10v4a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-4Z"/>
@@ -99,7 +117,7 @@
       </gl-button>
 
 
-      <gl-button @click="exportToExcel" tag="button" button_type="light" :has_border_reduced="false" classes="rounded-lg lg:rounded-none"
+      <gl-button @click="exportToExcel" tag="button" button_type="light" :has_border_reduced="false" :classes="'rounded-lg lg:rounded-none ' + phoneButtonClass"
         
         svg_icon='<svg  aria-hidden="true" xmlns="http://www.w3.org/2000/svg"  fill="none" viewBox="0 0 24 24">
                  <path stroke="currentColor" stroke-linejoin="round" stroke-width="2" d="M10 3v4a1 1 0 0 1-1 1H5m14-4v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7.914a1 1 0 0 1 .293-.707l3.914-3.914A1 1 0 0 1 9.914 3H18a1 1 0 0 1 1 1Z"/>
@@ -114,11 +132,11 @@
    <div  v-click-outside="closeColumnVisibilityDropdown">
 
 
-<button :class="!enable_select_deselect_delete || !enable_delete || !can(`delete_${xprops?.permission}`) ? 'rounded-lg lg:rounded-e-lg!' : 'rounded-lg lg:rounded-none!'" v-on:click="toggleColumnVisibilityDropdown"   class="h-10 text-gray-900 bg-white border border-gray-300  hover:bg-gray-100         dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700 dark:hover:border-gray-600   font-medium  text-sm px-3 py-2 text-center inline-flex items-center  rounded-lg lg:rounded-none!" type="button"><svg class="w-4 h-4 me-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"  fill="none" viewBox="0 0 24 24">
+<button :class="!enable_select_deselect_delete || !enable_delete || !can(`delete_${xprops?.permission}`) ? 'rounded-lg lg:rounded-e-lg!' : 'rounded-lg lg:rounded-none!'" v-on:click="toggleColumnVisibilityDropdown"   class="h-10 text-gray-900 bg-white border border-gray-300  hover:bg-gray-100         dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700 dark:hover:border-gray-600   font-medium  text-sm px-3 py-2 text-center inline-flex items-center  rounded-lg lg:rounded-none! max-sm:w-full max-sm:justify-center max-sm:px-1.5 max-sm:text-[13px]" type="button"><svg class="w-4 h-4 me-3 max-sm:me-1.5 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"  fill="none" viewBox="0 0 24 24">
   <path stroke="currentColor" stroke-width="2" d="M21 12c0 1.2-4.03 6-9 6s-9-4.8-9-6c0-1.2 4.03-6 9-6s9 4.8 9 6Z"/>
   <path stroke="currentColor" stroke-width="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
 </svg>
- {{ language?.column_visibility ?? "Column visibility" }} <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+ <span class="max-sm:hidden">{{ language?.column_visibility ?? "Column visibility" }}</span><span class="sm:hidden">{{ language?.columns ?? "Columns" }}</span> <svg class="w-2.5 h-2.5 ms-3 max-sm:hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
 </svg>
 </button>
@@ -148,18 +166,18 @@
 
 
       <gl-button v-if="enable_select_deselect_delete && enable_delete && can(`delete_${xprops?.permission}`)" tag="button" @click="deleteSelected" button_type="red"
-        :has_border_reduced="false" classes="rounded-lg lg:rounded-none lg:rounded-e-lg!" :is_disabled="checkedIds.length <= 0"
+        :has_border_reduced="false" :classes="'rounded-lg lg:rounded-none lg:rounded-e-lg! ' + phoneButtonClass" :is_disabled="checkedIds.length <= 0"
         
         svg_icon='<svg  aria-hidden="true" xmlns="http://www.w3.org/2000/svg"  fill="none" viewBox="0 0 24 24">
                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 7h14m-9 3v8m4-8v8M10 3h4a1 1 0 0 1 1 1v3H9V4a1 1 0 0 1 1-1ZM6 7h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7Z"/>
                 </svg>'>
-        {{ language?.delete_selected ?? "Delete selected" }} {{ checkedIds.length > 0 ? `(${checkedIds.length})` : "" }}
+        <span class="max-sm:hidden">{{ language?.delete_selected ?? "Delete selected" }}</span><span class="sm:hidden">{{ language?.delete ?? "Delete" }}</span> {{ checkedIds.length > 0 ? `(${checkedIds.length})` : "" }}
       </gl-button>
     </div>
 
-    <div :id="'print_' + Random_string" class="overflow-auto rounded-lg dark:text-gray-400 dark:bg-gray-800">
+    <div :id="'print_' + Random_string" class="overflow-auto rounded-lg dark:text-gray-400 dark:bg-gray-800" :class="recordClasses.frame">
       <table :id="'table' + Random_string"
-        class="w-full h-full max-w-full overflow-hidden bg-white border-separate xl:overflow-auto lg:border-collapse print:border-collapse! border-spacing-y-5 lg:border-spacing-y-0 print:border-spacing-y-0! dark:border-gray-800 dark:bg-gray-900">
+        class="w-full h-full max-w-full overflow-hidden bg-white border-separate xl:overflow-auto lg:border-collapse print:border-collapse! border-spacing-y-5 lg:border-spacing-y-0 print:border-spacing-y-0! dark:border-gray-800 dark:bg-gray-900" :class="recordClasses.table">
         <thead
           class="hidden text-sm font-normal text-center text-gray-600 print:table-header-group! lg:table-header-group dark:border-gray-600 bg-gray-50 dark:bg-gray-800 dark:text-gray-400 print:border-[1px]!">
           <tr>
@@ -167,6 +185,7 @@
 
             <th v-for="(column, index) in visibleColumns" :key="index"
               @click="updateSortColumn(column.field_name, column.sortable)"
+              :aria-sort="sortField === column.field_name ? (sortOrder === 'asc' ? 'ascending' : 'descending') : (column.sortable ? 'none' : undefined)"
               class="w-full px-4 py-2 print:w-2/12! print:border!"
               :class="manyColumns ? 'lg:w-auto lg:px-2' : 'lg:w-2/12'">
               <div class="inline-flex items-center justify-center gap-1">
@@ -181,9 +200,10 @@
             </th>
           </tr>
         </thead>
-        <tbody class="bg-white dark:bg-gray-900">
-          <tr v-if="isLoading">
-            <td :colspan="columns.length + (enable_select_deselect_delete ? 1 : 0)">
+        <!-- Below lg the body is a list of records: one column, two where the table is 640px wide or more. -->
+        <tbody class="bg-white dark:bg-gray-900" :class="recordClasses.body">
+          <tr v-if="isLoading" :class="recordClasses.fullRow">
+            <td :colspan="columns.length + (enable_select_deselect_delete ? 1 : 0)" :class="recordClasses.fullCell">
               <div role="status"
                 class=" w-full p-4 space-y-4 border border-gray-200 divide-y divide-gray-200 rounded-sm shadow-sm animate-pulse dark:divide-gray-700 md:p-6 dark:border-gray-700">
                 <div class="flex items-center justify-between">
@@ -226,8 +246,8 @@
             </td>
           </tr>
 
-          <tr v-if="!isLoading && error">
-            <td :colspan="columns.length + (enable_select_deselect_delete ? 1 : 0)" class="px-5 py-6 border! dark:border-gray-700">
+          <tr v-if="!isLoading && error" :class="recordClasses.fullRow">
+            <td :colspan="columns.length + (enable_select_deselect_delete ? 1 : 0)" class="px-5 py-6 border! dark:border-gray-700 max-lg:rounded-lg" :class="recordClasses.fullCell">
               <div role="alert" class="flex flex-col items-center justify-center gap-3 text-center">
                 <p class="text-sm font-medium text-red-700 dark:text-red-400">
                   {{ language?.failed_to_load_data ?? "Could not load the data." }}
@@ -241,29 +261,24 @@
           </tr>
 
           <tr v-if="!isLoading && !error" v-for="(item, index) in itemLists.data" :key="index"
-            class="text-gray-500   dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 dark:hover:text-gray-200">
-            <!-- Below lg each row is a card: a field's label and value share a line, and a long value wraps under its label. -->
+            class="text-gray-500   dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+            :class="[recordClasses.row, checkedIds.includes(item.id) ? recordClasses.rowSelected : '']">
+            <!-- Below lg each row is a record: its head holds the checkbox, the first column and the actions; every other column is a line with its label on one side and its value on the other. -->
 
-           
-            <td v-if="enable_select_deselect_delete"
-              class="print:hidden! text-center rounded-t-lg lg:rounded-t-none! print:rounded-t-none! text-pretty before:content-[attr(data-label)] before:font-bold dark:before:text-gray-400 lg:before:content-[''] print:before:content-['']! flex flex-col justify-between gap-2 lg:table-cell py-2 px-4 lg:py-3 lg:px-4 print:py-3! print:px-4! border! dark:border-gray-700"
-              data-label="">
-              <input :checked="checkedIds.includes(item.id)" @change="toggleCheck(item.id)" type="checkbox" value=""
-                class="w-4 h-4 rounded-sm" />
+
+            <td v-if="enable_select_deselect_delete" :class="recordClasses.checkboxCell">
+              <label :class="recordClasses.checkboxLabel">
+                <input :checked="checkedIds.includes(item.id)" @change="toggleCheck(item.id)" type="checkbox" value=""
+                  class="w-4 h-4 rounded-sm" />
+              </label>
             </td>
 
             <td v-for="(column, colIndex) in visibleColumns" :style="column?.style" :key="colIndex"
-              :data-label="column.field_label"
-              class="text-pretty before:content-[attr(data-label)] before:font-bold lg:before:content-none print:before:content-none! flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere lg:wrap-normal lg:table-cell print:table-cell! py-2.5 px-4 lg:py-3 print:py-3! print:px-4! border! dark:border-gray-700"
-              :class="[{
-                /* 'rounded-t-lg lg:rounded-t-none': colIndex === 0,*/
-                'rounded-b-lg lg:rounded-b-none!':
-                  colIndex === columns.length - 1,
-
-              }, manyColumns ? 'lg:px-2' : 'lg:px-4']">
-              <div :class="column.field_name === 'action'
+              :data-label="column.field_label" :data-gl-cell="recordRoles[colIndex]?.role"
+              :class="[recordClasses.cell, recordCellClass(colIndex, item, index), manyColumns ? 'lg:px-2' : 'lg:px-4']">
+              <div :class="[column.field_name === 'action'
                 ? ''
-                : 'overflow-auto'" class=" td_overflow_auto max-h-40 max-w-100">
+                : 'overflow-auto', recordValueClass(colIndex, column, item[column.field_name])]" class=" td_overflow_auto max-h-40 max-w-100">
                 <component v-if="column.tdComp" :language="language" :is="forDynCompIs(column.tdComp)" :row="item"
                   :field="column.field_name" :xprops="xprops" :tdProps="column.tdProps"
                   @deleteAction="(payload) => { GetItemLists(); cellAction('deleteAction', item, payload, column) }"
@@ -277,6 +292,14 @@
                   {{ item[column.field_name] }}
                 </template>
               </div>
+            </td>
+
+            <!-- Below lg a record shows its first fields; this opens the rest. Never printed, never exported. -->
+            <td v-if="hiddenFieldCount > 0" data-gl-record-toggle :class="recordClasses.toggleCell">
+              <button type="button" :aria-expanded="isRecordOpen(item, index)" @click="toggleRecord(item, index)"
+                :class="recordClasses.toggleButton">
+                {{ recordToggleLabel(item, index) }}
+              </button>
             </td>
           </tr>
         </tbody>
@@ -304,8 +327,10 @@ import GlToast from "/src/Stores/toast.js";
 // xlsx is loaded on demand inside exportToExcel() to keep it out of the
 // eager bundle — see the dynamic import() below.
 import print, { triggerPrint } from '/src/print/print.js';
+import { recordList } from "/src/components/GeneralComponents/DataTable/recordList.js";
 
 export default {
+  mixins: [recordList],
   components: {
     TailwindPagination,
     GlTextInput,
@@ -428,6 +453,9 @@ export default {
       requestSequence: 0,
       applyingState: false,
       lastStateSignature: "",
+
+      // A phone gives each toolbar button a third of the row.
+      phoneButtonClass: "max-sm:w-full max-sm:px-1.5 max-sm:text-[13px]",
     };
   },
   emits: ["editAction", "generalAction","generalAction1","generalAction2","checkedIdsAction","cell-action","error","state-change"],
@@ -491,6 +519,25 @@ export default {
       return this.columns
         .filter((col) => this.columnVisibility[col.field_name] === false)
         .map((col) => col.field_name);
+    },
+
+    // The columns the sort control offers below lg, where the header row is hidden.
+    sortOptions() {
+      return this.columns
+        .filter((col) => col.sortable)
+        .map((col) => ({
+          id: col.field_name,
+          name: this.sortOptionName(col.field_label),
+        }));
+    },
+
+    // The record layout below lg draws the columns that are switched on.
+    recordColumns() {
+      return this.visibleColumns;
+    },
+
+    recordHasCheckbox() {
+      return this.enable_select_deselect_delete;
     }
 
 
@@ -498,6 +545,20 @@ export default {
   },
   methods: {
 
+
+    // Sort by another column from the control shown below lg, keeping the direction.
+    setSortField(field) {
+      if (!field || field === this.sortField) {
+        return;
+      }
+      this.sortField = field;
+      this.GetItemLists(this.page);
+    },
+
+    toggleSortOrder() {
+      this.sortOrder = this.sortOrder === "asc" ? "desc" : "asc";
+      this.GetItemLists(this.page);
+    },
 
     closeColumnVisibilityDropdown() {
       this.isOpenColumnVisibility = false;
@@ -696,6 +757,7 @@ export default {
             return;
           }
           this.itemLists = response.data;
+          this.closeRecords();
           this.error = false;
           this.errorMessage = "";
           this.isLoading = false;
@@ -849,7 +911,8 @@ export default {
 
       // Get the rows from <tbody>
       const rows = Array.from(table.querySelectorAll('tbody tr')).map((tr) => {
-        const cells = Array.from(tr.querySelectorAll('td'))
+        // The "Show more" cell of a record is not a column.
+        const cells = Array.from(tr.querySelectorAll('td:not([data-gl-record-toggle])'))
           .map((td) => td.innerText); // Keep the cell value as is, without modifying it
 
         // Remove the cells that correspond to the excluded columns

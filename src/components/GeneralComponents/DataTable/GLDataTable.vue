@@ -3,12 +3,13 @@
     <button ref="hiddenPrintBtn" v-print="printObj" style="display: none"></button>
 
     <div
-      class="flex flex-col flex-wrap gap-4 pb-4 xl:flex-row xl:items-center xl:justify-between"
+      class="flex flex-col flex-wrap gap-2 pb-2 lg:gap-4 lg:pb-4 xl:flex-row xl:items-center xl:justify-between"
     >
-      <div class="flex items-center gap-2">
-        <span class="font-medium"> {{ language?.show ?? "Show" }} </span>
+      <!-- Below lg: search first, then page size and sort on one line. From lg up: as before. -->
+      <div class="flex items-center gap-2 max-lg:order-2">
+        <span class="font-medium max-lg:hidden print:inline!"> {{ language?.show ?? "Show" }} </span>
 
-        <div class="mt-[9px]">
+        <div class="mt-[9px] max-lg:w-24 max-lg:shrink-0">
           <dropdown :language="language"
             :has_cancel="false"
             :options="showNoOfEntries"
@@ -23,11 +24,26 @@
           </dropdown>
         </div>
 
-        <span class="font-medium"> {{ language?.entries ?? "Entries" }} </span>
+        <span class="font-medium max-lg:hidden print:inline!"> {{ language?.entries ?? "Entries" }} </span>
+
+        <!-- The header row is hidden below lg, so sorting is offered here. -->
+        <div v-if="sortOptions.length" class="mt-[9px]" :class="recordClasses.sortField" data-gl-sort>
+          <GlDropdown :language="language" :has_cancel="false" :hide_search="true" :options="sortOptions"
+            :modelValue="sortKey" @update:modelValue="setSortKey" :is_required="false"
+            :field_name="'sort_' + Random_string" label_name="" :show="false"
+            :placeholder="language?.sort_by ?? 'Sort by'">
+          </GlDropdown>
+        </div>
+
+        <gl-button v-if="sortOptions.length" tag="button" button_type="light" :has_border_reduced="false"
+          :classes="recordClasses.sortOrderButton + ' mt-[9px]'" data-gl-sort-order
+          :aria-label="sortOrderLabel(sortOrder === 1)"
+          :svg_icon="sortOrder === 1 ? sortAscendingIcon : sortDescendingIcon" @click="sortOrder *= -1">
+        </gl-button>
       </div>
 
       <label for="table-search" class="sr-only">Search</label>
-      <div class="relative">
+      <div class="relative max-lg:order-1">
         <div
           class="absolute inset-y-0 left-0 flex items-center pointer-events-none rtl:inset-r-0 rtl:right-0 ps-3"
         >
@@ -36,7 +52,7 @@
         <input
           type="text"
           v-model="search"
-          class="gl-input-form"
+          class="gl-input-form max-lg:text-base"
           :placeholder="language?.search ? language?.search + ' ...' : 'Search ...'"
         />
       </div>
@@ -74,9 +90,9 @@
                 </gl-button>
             </div>
 
-    <div :id="'print_' + Random_string" class="overflow-auto rounded-lg dark:text-gray-400 dark:bg-gray-800">
+    <div :id="'print_' + Random_string" class="overflow-auto rounded-lg dark:text-gray-400 dark:bg-gray-800" :class="recordClasses.frame">
       <table :id="'table' + Random_string"
-        class="w-full h-full max-w-full overflow-hidden bg-white border-separate xl:overflow-auto lg:border-collapse print:border-collapse! border-spacing-y-5 lg:border-spacing-y-0 print:border-spacing-y-0! dark:border-gray-800 dark:bg-gray-900"
+        class="w-full h-full max-w-full overflow-hidden bg-white border-separate xl:overflow-auto lg:border-collapse print:border-collapse! border-spacing-y-5 lg:border-spacing-y-0 print:border-spacing-y-0! dark:border-gray-800 dark:bg-gray-900" :class="recordClasses.table"
       >
         <thead
           class="hidden text-sm font-normal text-center text-gray-600 print:table-header-group! lg:table-header-group dark:border-gray-600 bg-gray-50 dark:bg-gray-800 dark:text-gray-400 print:border-[1px]!"
@@ -86,6 +102,7 @@
               v-for="(column, index) in columns"
               :key="index"
               v-on:click.prevent="sort(column)"
+              :aria-sort="sortKey === column ? (sortOrder === 1 ? 'ascending' : 'descending') : 'none'"
               class="w-full px-4 py-2 print:w-2/12! print:border!"
               :class="manyColumns ? 'lg:w-auto lg:px-2' : 'lg:w-2/12'"
             >
@@ -103,26 +120,33 @@
             </th>
           </tr>
         </thead>
-        <tbody class="bg-white dark:bg-gray-900">
+        <!-- Below lg the body is a list of records: one column, two where the table is 640px wide or more. -->
+        <tbody class="bg-white dark:bg-gray-900" :class="recordClasses.body">
           <tr
             v-for="(item, index) in paginatedData"
             :key="index"
             class="text-gray-500   dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+            :class="recordClasses.row"
           >
+            <!-- Below lg each row is a record: its head holds the first column; every other column is a line with its label on one side and its value on the other. -->
             <td
               v-for="(column, colIndex) in columns"
               :key="colIndex"
-              :data-label="column"
-              class="text-pretty before:content-[attr(data-label)] before:font-bold dark:before:text-gray-400 lg:before:content-[''] print:before:content-['']! flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-1 wrap-anywhere lg:wrap-normal lg:table-cell print:table-cell! py-2.5 px-4 lg:py-3 print:py-3! print:px-4! border-[1px]! dark:border-gray-700"
-              :class="[{
-                'rounded-t-lg lg:rounded-t-none!': colIndex === 0,
-                'rounded-b-lg lg:rounded-b-none!':
-                  colIndex === columns.length - 1,
-
-              }, manyColumns ? 'lg:px-2' : 'lg:px-4']"
+              :data-label="column" :data-gl-cell="recordRoles[colIndex]?.role"
+              :class="[recordClasses.cell, recordCellClass(colIndex, item, index), manyColumns ? 'lg:px-2' : 'lg:px-4']"
               >
-              <p v-if="escape_html" class="text-pretty">{{ item[colIndex] }}</p>
-              <p v-else class="text-pretty" v-html="item[colIndex]"></p>
+              <div class="td_overflow_auto" :class="recordValueClass(colIndex, null, item[colIndex])">
+                <p v-if="escape_html" class="text-pretty">{{ item[colIndex] }}</p>
+                <p v-else class="text-pretty" v-html="item[colIndex]"></p>
+              </div>
+            </td>
+
+            <!-- Below lg a record shows its first fields; this opens the rest. Never printed, never exported. -->
+            <td v-if="hiddenFieldCount > 0" data-gl-record-toggle :class="recordClasses.toggleCell">
+              <button type="button" :aria-expanded="isRecordOpen(item, index)" @click="toggleRecord(item, index)"
+                :class="recordClasses.toggleButton">
+                {{ recordToggleLabel(item, index) }}
+              </button>
             </td>
           </tr>
         </tbody>
@@ -188,11 +212,14 @@
 <script>
 
 import print from "vue3-print-nb";
+import GlDropdown from "/src/components/GeneralComponents/GlDropdown.vue";
+import { recordList } from "/src/components/GeneralComponents/DataTable/recordList.js";
 // xlsx is loaded on demand inside exportToExcel() to keep it out of the
 // eager bundle — see the dynamic import() below.
 
 export default {
-  components: {},
+  mixins: [recordList],
+  components: { GlDropdown },
   props: {
     data: Array,
     columns: Array,
@@ -257,6 +284,11 @@ export default {
     // has: the columns then take the width their content needs and pad less.
     manyColumns() {
       return (this.columns?.length ?? 0) > 6;
+    },
+
+    // The columns the sort control offers below lg, where the header row is hidden.
+    sortOptions() {
+      return (this.columns ?? []).map((column) => ({ id: column, name: this.sortOptionName(column) }));
     },
 
     filteredData() {
@@ -333,7 +365,8 @@ export default {
 
       // Get the rows from <tbody>
       const rows = Array.from(table.querySelectorAll('tbody tr')).map((tr) => {
-        const cells = Array.from(tr.querySelectorAll('td'))
+        // The "Show more" cell of a record is not a column.
+        const cells = Array.from(tr.querySelectorAll('td:not([data-gl-record-toggle])'))
           .map((td) => td.innerText); // Keep the cell value as is, without modifying it
 
         // Remove the cells that correspond to the excluded columns
@@ -415,13 +448,35 @@ export default {
         this.sortOrder = 1;
       }
     },
-    sortData(data) {
-      if (this.sortKey) {
-        return data.slice().sort((a, b) => {
-          return (a[this.sortKey] < b[this.sortKey] ? -1 : 1) * this.sortOrder;
-        });
+
+    // Sort by another column from the control shown below lg, keeping the direction.
+    setSortKey(column) {
+      if (column) {
+        this.sortKey = column;
       }
-      return data;
+    },
+
+    // A row is its values in the order of the columns, so a column's place
+    // finds its value. (Looking the value up by the column's label found
+    // nothing, and the rows kept the order they came in.)
+    sortData(data) {
+      const index = this.columns.indexOf(this.sortKey);
+      if (index === -1) {
+        return data;
+      }
+      return data.slice().sort((a, b) => this.compareValues(a[index], b[index]) * this.sortOrder);
+    },
+
+    // Numbers by size (4, 12, 30), everything else as text.
+    compareValues(first, second) {
+      if (first === second) {
+        return 0;
+      }
+      const isNumber = (value) => value !== null && value !== "" && !Array.isArray(value) && !isNaN(value);
+      if (isNumber(first) && isNumber(second)) {
+        return Number(first) - Number(second);
+      }
+      return String(first ?? "").localeCompare(String(second ?? ""), undefined, { numeric: true });
     },
     previousPage() {
       if (this.currentPage > 1) {
@@ -447,6 +502,12 @@ export default {
     },
   },
 
+  watch: {
+    // Another page, search or order starts with every record closed.
+    paginatedData() {
+      this.closeRecords();
+    },
+  },
   directives: {
     print,
   },
