@@ -55,6 +55,18 @@ const props = defineProps({
         default: null,
     },
 
+    // Passed to the input as they are, and left off it when not given:
+    // inputmode picks the keyboard a phone shows, autocomplete what the
+    // browser offers to fill in.
+    inputmode: {
+        type: String,
+        default: null,
+    },
+    autocomplete: {
+        type: String,
+        default: null,
+    },
+
     input_class: {
         type: String,
         default: "",
@@ -178,7 +190,7 @@ defineExpose({ focus: () => input.value.focus() });
 
             <div class="relative w-full">
 
-                <input :minlength="minlength" :maxlength="maxlength" class="rtl:text-right rounded-none!" :required="is_required"
+                <input :minlength="minlength" :maxlength="maxlength" :inputmode="inputmode" :autocomplete="autocomplete" class="rtl:text-right rounded-none!" :required="is_required"
                     :name="field_name" :id="field_name" :disabled="disabled"
 
 
@@ -209,7 +221,7 @@ defineExpose({ focus: () => input.value.focus() });
 
 
         <div v-if="inputGroupType==''" :class="{ relative: hasPasswordToggle }">
-            <input :minlength="minlength" :maxlength="maxlength" class="rtl:text-right"
+            <input :minlength="minlength" :maxlength="maxlength" :inputmode="inputmode" :autocomplete="autocomplete" class="rtl:text-right"
                 :required="is_required" :name="field_name" :id="field_name" :disabled="disabled" :class="{
                     'gl-input-form': error_message == '',
                     'gl-input-form-invalid': error_message !== '',

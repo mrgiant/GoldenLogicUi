@@ -2,8 +2,10 @@
 
 
 
-     <!-- The underline bar stays one row on a phone and scrolls sideways, instead of wrapping into rows. -->
-     <ul ref="tabList" role="tablist" class="flex flex-row mb-0 list-none text-gray-500 dark:text-gray-400" :class="[isUnderline ? 'flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:none] lg:flex-wrap gap-1 px-2 mb-4 bg-white border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700' : 'flex-wrap gap-2 pt-3 pb-4', tabsWrapperClass]">
+     <!-- The box the All button is placed in. It carries the space under the underline bar, so the button is as high as the bar and no higher. For pills it adds no space of its own, also inside a space-y parent. -->
+     <div :class="isUnderline ? 'relative min-w-0 mb-4' : 'mb-0'">
+     <!-- The underline bar stays one row on a phone and scrolls sideways, instead of wrapping into rows. The room for the All button is a box after the last tab (::after), which every browser counts in what can be scrolled; end padding is not counted everywhere. -->
+     <ul ref="tabList" role="tablist" class="flex flex-row mb-0 list-none text-gray-500 dark:text-gray-400" :class="[isUnderline ? 'flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:none] lg:flex-wrap gap-1 px-2 bg-white border border-gray-200 rounded-xl dark:bg-gray-900 dark:border-gray-700' : 'flex-wrap gap-2 pt-3 pb-4', tabsOverflow ? 'max-lg:after:shrink-0 max-lg:after:w-18' : '', tabsWrapperClass]">
           <li
             v-for="(tab, index) in tabs"
             :key="tab.title"
@@ -42,6 +44,59 @@
           </li>
         </ul>
 
+        <!-- Below lg a row wider than the bar scrolls sideways with no scrollbar: All lists every tab. It fades in over the row, from the side the row runs under. -->
+        <button
+          v-if="isUnderline && tabsOverflow"
+          ref="allTabsButton"
+          type="button"
+          aria-haspopup="dialog"
+          :aria-expanded="allTabsOpen ? 'true' : 'false'"
+          :aria-label="allTabsTitle"
+          class="absolute inset-y-px end-px z-10 inline-flex items-center gap-1 ps-7 pe-3 text-sm font-bold text-gray-900 cursor-pointer rounded-e-[11px] bg-linear-to-r from-transparent to-white to-[18px] rtl:bg-linear-to-l lg:hidden dark:text-white dark:to-gray-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary dark:focus-visible:ring-primaryDark"
+          @click="openAllTabs"
+        >
+          {{ allTabsLabel }}
+          <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+          </svg>
+        </button>
+     </div>
+
+     <!-- Mounted on first use: a closed dialog that mounts releases the page scroll lock another open dialog holds. -->
+     <GlModal
+       v-if="isUnderline && allTabsMounted"
+       :is_open="allTabsOpen"
+       :title="allTabsTitle"
+       max_width="max-w-md"
+       bodyClass="p-3"
+       :hide_model_footer="true"
+       @closeModal="allTabsOpen = false"
+     >
+       <template #body>
+         <div class="grid grid-cols-2 gap-1.5">
+           <GLButton
+             v-for="tab in tabs"
+             :key="tab.title"
+             type="button"
+             button_type="light"
+             :icon="tab.icon && !isSvgIcon(tab.icon) ? tab.icon : ''"
+             :svg_icon="tab.icon && isSvgIcon(tab.icon) ? tab.icon : ''"
+             :aria-current="selectedTitle === tab.title ? 'true' : undefined"
+             :title="tab.title"
+             :classes="allTabsItemClasses(tab)"
+             @click="chooseTab(tab)"
+           >
+             <!-- A title wider than its item goes onto a second line; the item grows with it. -->
+             <span class="min-w-0 leading-tight text-start wrap-break-word">{{ tab.title }}</span>
+             <span
+               v-if="tab.badge !== undefined && tab.badge !== null && tab.badge !== ''"
+               class="inline-flex items-center px-2 py-0.5 ms-auto shrink-0 text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-full dark:bg-gray-700 dark:text-gray-200"
+             >{{ tab.badge }}</span>
+           </GLButton>
+         </div>
+       </template>
+     </GlModal>
+
 
 
     <div
@@ -68,6 +123,8 @@
 
 import { defineProps, defineEmits, useSlots,onMounted,onBeforeUnmount,Comment,ref, provide, watch, computed, nextTick } from 'vue';
 import { nextGlId } from './useGlFocusTrap.js';
+import GlModal from './GlModal.vue';
+import GLButton from './GLButton.vue';
 
 const props = defineProps({
   autoFlexTabs: {
@@ -93,6 +150,16 @@ const props = defineProps({
   keepAlive: {
     type: Boolean,
     default: false,
+  },
+  // Underline only: the button that lists every tab when the row is wider
+  // than the bar, and the title of that list.
+  allTabsLabel: {
+    type: String,
+    default: 'All',
+  },
+  allTabsTitle: {
+    type: String,
+    default: 'All tabs',
   },
 });
 const emit = defineEmits(['TabChange']);
@@ -255,6 +322,13 @@ const updateTabFromHash = () => {
 
 
 
+// The list of every tab, for an underline bar whose row is wider than the bar.
+const tabsOverflow = ref(false);
+const allTabsOpen = ref(false);
+const allTabsMounted = ref(false);
+const allTabsButton = ref(null);
+let tabsObserver = null;
+
 /**
  * Scrolls a sideways-scrolling tab bar until the selected tab shows, so a
  * tab opened from the address (#activity, say) isn't hidden off the edge.
@@ -270,15 +344,76 @@ const revealSelectedTab = () => {
   const listBox = list.getBoundingClientRect();
   const tabBox = tab.getBoundingClientRect();
 
-  if (tabBox.left < listBox.left || tabBox.right > listBox.right) {
-    list.scrollLeft += tabBox.left - listBox.left - 16;
+  // The All button lies over the end of the bar: a tab under it does not show.
+  const covered = allTabsButton.value?.offsetWidth ?? 0;
+  const isRtl = getComputedStyle(list).direction === 'rtl';
+  const left = listBox.left + (isRtl ? covered : 0);
+  const right = listBox.right - (isRtl ? 0 : covered);
+
+  if (tabBox.left < left || tabBox.right > right) {
+    list.scrollLeft += isRtl ? tabBox.right - right + 16 : tabBox.left - left - 16;
   }
+};
+
+/**
+ * Tells whether the underline row is wider than its bar. From lg up the row
+ * wraps, so it never is.
+ */
+const measureTabsOverflow = () => {
+  const list = tabList.value;
+
+  if (!list || !isUnderline.value) {
+    return;
+  }
+
+  const first = list.firstElementChild;
+  const last = list.lastElementChild;
+
+  // No tabs, or a bar that is not shown: nothing overflows.
+  if (!first || !last || !list.clientWidth) {
+    tabsOverflow.value = false;
+
+    return;
+  }
+
+  // Measured from the first tab to the last one, not from scrollWidth: browsers
+  // disagree on what counts in it at the end of a row.
+  const firstBox = first.getBoundingClientRect();
+  const lastBox = last.getBoundingClientRect();
+  const edge = parseFloat(getComputedStyle(list).paddingInlineStart) || 0;
+  const row = Math.max(firstBox.right, lastBox.right) - Math.min(firstBox.left, lastBox.left) + 2 * edge;
+
+  tabsOverflow.value = row > list.clientWidth + 0.5;
+};
+
+const openAllTabs = () => {
+  allTabsMounted.value = true;
+  allTabsOpen.value = true;
+};
+
+const allTabsItemClasses = (tab) => [
+  'w-full min-w-0 h-auto! min-h-10 justify-start! focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-primaryDark [&_svg]:w-4 [&_svg]:h-4',
+  selectedTitle.value === tab.title ? 'font-bold! border-primary! dark:border-primaryDark!' : '',
+].join(' ');
+
+const chooseTab = (tab) => {
+  allTabsOpen.value = false;
+
+  if (selectedTitle.value === tab.title) {
+    // The selection does not change, so nothing else scrolls the bar to this tab.
+    nextTick(revealSelectedTab);
+  }
+
+  selectedTitle.value = tab.title;
 };
 
 watch(selectedTitle, (newTitle) => {
   handleTabChange(newTitle);
   nextTick(revealSelectedTab);
 });
+
+// The All button takes room at the end of the bar, so the open tab may now lie under it.
+watch(tabsOverflow, () => nextTick(revealSelectedTab));
 
 // Parent-driven updates via :activeTab prop
 watch(() => props.activeTab, (newTitle) => {
@@ -295,10 +430,19 @@ onMounted(() => {
     setActiveTab(props.activeTab);
   }
   window.addEventListener('hashchange', updateTabFromHash);
+  window.addEventListener('resize', measureTabsOverflow);
+  // The bar also changes width with no window resize, when a side menu opens or closes.
+  if (typeof ResizeObserver !== 'undefined' && tabList.value) {
+    tabsObserver = new ResizeObserver(measureTabsOverflow);
+    tabsObserver.observe(tabList.value, { box: 'border-box' });
+  }
+  nextTick(measureTabsOverflow);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', updateTabFromHash);
+  window.removeEventListener('resize', measureTabsOverflow);
+  tabsObserver?.disconnect();
 });
 
 

@@ -25,6 +25,10 @@ import 'tinymce/plugins/charmap/plugin';
 import 'tinymce/plugins/insertdatetime/plugin';
 import 'tinymce/plugins/visualblocks/plugin';
 import 'tinymce/plugins/help/plugin';
+// The help plugin reads its "Keyboard Navigation" text from a registered
+// resource; without these imports it asks the page for the file at run time.
+import 'tinymce/plugins/help/js/i18n/keynav/en';
+import 'tinymce/plugins/help/js/i18n/keynav/ar';
 import 'tinymce-i18n/langs7/ar';
 
 /**
@@ -173,7 +177,7 @@ const initTinyMCE = async () => {
     plugins: [
     'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
     'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
-    'insertdatetime', 'media', 'table', 'wordcount'
+    'insertdatetime', 'media', 'table', 'help', 'wordcount'
   ],
   // In an Arabic panel the toolbar runs right to left, so the alignment
   // buttons are listed right first: each then sits on its own side.
@@ -182,6 +186,10 @@ const initTinyMCE = async () => {
   (document.documentElement.lang === 'ar' ? 'alignright aligncenter alignleft' : 'alignleft aligncenter alignright') +
   ' alignjustify | bullist numlist outdent indent | ' +
   'removeformat | help',
+    // On a phone or a tablet TinyMCE draws the toolbar as one row that scrolls
+    // sideways with no scrollbar; there it wraps onto rows, every button in reach.
+    // The rows take their height from the writing area, so the editor is higher there.
+    mobile: { toolbar_mode: 'wrap', height: 420 },
     skin: false, // disable import of skins
     content_css: false, // disable import of css
     // Menus, buttons and the status bar follow the page language; the text
